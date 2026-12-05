@@ -4,7 +4,6 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
-    paths-ignore: [ 'README.md' ]
 
 concurrency:
   group: build-${{ github.ref }}
