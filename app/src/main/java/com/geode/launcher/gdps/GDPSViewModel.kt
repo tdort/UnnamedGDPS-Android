@@ -37,6 +37,8 @@ class GDPSViewModel(application: Application) : AndroidViewModel(application) {
     private var pickedBuilds by mutableStateOf<Map<String, String>>(emptyMap())
     var dismissed by mutableStateOf<Set<String>>(emptySet())
         private set
+    var geodeEnabled by mutableStateOf<Set<String>>(emptySet())
+        private set
 
     var busyText by mutableStateOf<String?>(null)
         private set
@@ -52,6 +54,7 @@ class GDPSViewModel(application: Application) : AndroidViewModel(application) {
     init {
         installed = GDPSStore.loadInstalled()
         dismissed = GDPSStore.dismissedAnnouncements
+        geodeEnabled = GDPSStore.geodeEnabled
         // show the cached manifest right away, then refresh it
         GDPSStore.manifestCache.takeIf { it.exists() }?.let { cache ->
             runCatching { GDPSManifest.parse(cache.readText()) }.getOrNull()?.let { applyManifest(it) }
@@ -195,12 +198,63 @@ class GDPSViewModel(application: Application) : AndroidViewModel(application) {
         installed = GDPSStore.loadInstalled()
     }
 
+    /** Geode can be offered for this game on this device. */
+    fun geodeAvailable(game: GDPSGame): Boolean = game.androidGeode?.forPlatform(GDPSGeode.platform) != null
+
+    fun isGeodeOn(game: GDPSGame) = game.id in geodeEnabled
+
+    fun setGeode(game: GDPSGame, on: Boolean) {
+        if (isBusy) return
+        GDPSGeode.setEnabled(game.id, on)
+        geodeEnabled = GDPSStore.geodeEnabled
+    }
+
+    fun geodeLabel(game: GDPSGame): String {
+        val release = game.androidGeode ?: return ""
+        val installedVer = GDPSGeode.installedVersion(game.id)
+        return when {
+            installedVer == null -> "${release.version} · downloads on PLAY"
+            installedVer != release.version -> "update to ${release.version} on PLAY"
+            else -> installedVer
+        }
+    }
+
     private fun play(context: Context, game: GDPSGame) {
         val inst = installed[game.id] ?: return
         if (!GDPSInstaller.isInstalledOk(context, inst)) {
             errorMessage = "${game.name} looks damaged. Reinstall it from the menu."
             return
         }
+
+        val withGeode = isGeodeOn(game) && geodeAvailable(game)
+        if (withGeode && GDPSGeode.needsDownload(game)) {
+            if (isBusy) return
+            job = viewModelScope.launch {
+                try {
+                    GDPSGeode.download(game, onStatus = { busyText = it }, onProgress = { progress = it })
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    errorMessage = when (e) {
+                        is GDPSInstaller.InstallException -> e.message
+                        is IOException -> "Geode download failed: ${e.message ?: "network error"}"
+                        else -> "Geode install failed: ${e.message ?: e.javaClass.simpleName}"
+                    }
+                    return@launch
+                } finally {
+                    busyText = null
+                    progress = null
+                }
+                start(context, game)
+            }
+            return
+        }
+
+        start(context, game)
+    }
+
+    private fun start(context: Context, game: GDPSGame) {
         GDPSStore.selectedGameId = game.id
         onLaunch(context)
     }

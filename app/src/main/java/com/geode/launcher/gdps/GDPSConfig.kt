@@ -19,7 +19,7 @@ object GDPSConfig {
     val DISCORD_URL: String? = null
     val WEBSITE_URL: String? = "https://unnamedgdps.cc.cd"
 
-    /** Geode support comes later. While false, the game runs without any mod loader. */
+    /** Upstream Geode extras (bundled mods, in-game update notices) stay off; Geode itself is handled by GDPSGeode. */
     const val GEODE_ENABLED = false
 }
 

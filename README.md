@@ -31,6 +31,22 @@ Add an `android` list to a game (newest build first). `url` may be absolute or r
 The build must contain libraries for the player's device (`arm64-v8a` for almost all phones, `armeabi-v7a` for old ones).
 Versions with no `android` builds are hidden on Android.
 
+## Geode
+
+Add `androidGeode` to a game and players get a **Launch with Geode** checkbox above PLAY:
+
+```json
+"androidGeode": {
+  "version": "v6.1.0",
+  "gd": "2.2091",
+  "android64": { "url": "files/geode-v6.1.0-android64.zip", "sha256": "…" },
+  "android32": { "url": "files/geode-v6.1.0-android32.zip", "sha256": "…" }
+}
+```
+
+The zips from Geode's releases work as they are (a bare `.so` works too). Geode is downloaded on the first PLAY with the box ticked,
+and again whenever `version` changes, so bumping it updates everyone. Mods live in each version's own save folder.
+
 ## Launcher updates
 
 ```json

@@ -34,6 +34,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -579,6 +581,10 @@ private fun BottomBar(model: GDPSViewModel) {
             }
         }
 
+        if (game != null && model.geodeAvailable(game)) {
+            GeodeToggle(model, game)
+        }
+
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val action = game?.let { model.action(it) }
             val label = when {
@@ -620,6 +626,37 @@ private fun BottomBar(model: GDPSViewModel) {
                     modifier = Modifier.height(52.dp)
                 ) { Text("Cancel") }
             }
+        }
+    }
+}
+
+@Composable
+private fun GeodeToggle(model: GDPSViewModel, game: GDPSGame) {
+    val on = model.isGeodeOn(game)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(smallShape)
+            .clickable(enabled = !model.isBusy) { model.setGeode(game, !on) }
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(
+            checked = on,
+            onCheckedChange = { model.setGeode(game, it) },
+            enabled = !model.isBusy,
+            colors = CheckboxDefaults.colors(
+                checkedColor = GDPSTheme.accent,
+                uncheckedColor = GDPSTheme.muted,
+                checkmarkColor = GDPSTheme.accentText,
+            )
+        )
+        Column(Modifier.weight(1f)) {
+            Text("Launch with Geode", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = GDPSTheme.text)
+            Text(
+                if (on) model.geodeLabel(game) else "Mod loader · off",
+                fontSize = 11.sp, color = GDPSTheme.muted, maxLines = 1
+            )
         }
     }
 }

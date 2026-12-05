@@ -120,6 +120,8 @@ data class GDPSGame(
     val color: String? = null,
     /** Android builds of your client for this GD version, newest first. Each "url" points to an .apk. */
     val android: List<GDPSBuild>? = null,
+    /** Geode for this GD version; the launcher shows a Geode checkbox when it's set. */
+    val androidGeode: GDPSGeodeRelease? = null,
 ) {
     val builds: List<GDPSBuild> get() = android ?: emptyList()
     val latest: GDPSBuild? get() = builds.firstOrNull()
@@ -165,3 +167,35 @@ fun gdpsVersionIsNewer(a: String, than: String): Boolean {
     }
     return false
 }
+
+/**
+ * "androidGeode" on a game:
+ *   {
+ *     "version": "v6.1.0",
+ *     "gd": "2.2091",
+ *     "android64": { "url": "files/geode-v6.1.0-android64.zip", "sha256": "…" },
+ *     "android32": { "url": "files/geode-v6.1.0-android32.zip", "sha256": "…" }
+ *   }
+ * Each url may be the .zip from Geode's releases or the .so itself.
+ * Changing "version" makes every player re-download it (that's the auto update).
+ */
+@Serializable
+data class GDPSGeodeRelease(
+    val version: String,
+    val gd: String? = null,
+    val android64: GDPSGeodeFile? = null,
+    val android32: GDPSGeodeFile? = null,
+) {
+    fun forPlatform(platform: String): GDPSGeodeFile? = when (platform) {
+        "android64" -> android64
+        "android32" -> android32
+        else -> null
+    }
+}
+
+@Serializable
+data class GDPSGeodeFile(
+    val url: String,
+    val sha256: String? = null,
+    val size: Long? = null,
+)

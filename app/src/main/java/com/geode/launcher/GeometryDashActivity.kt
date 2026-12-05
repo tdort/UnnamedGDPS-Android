@@ -27,6 +27,7 @@ import androidx.core.view.updatePadding
 import com.customRobTop.BaseRobTopActivity
 import com.customRobTop.JniToCpp
 import com.geode.launcher.gdps.GDPSConfig
+import com.geode.launcher.gdps.GDPSGeode
 import com.geode.launcher.main.LaunchNotification
 import com.geode.launcher.main.determineDisplayedCards
 import com.geode.launcher.utils.Constants
@@ -233,20 +234,17 @@ class GeometryDashActivity : AppCompatActivity(), Cocos2dxHelper.Cocos2dxHelperL
 
         setupPostLibraryLoad(gdPackageInfo)
 
-        // Geode isn't offered on Android yet; the game runs unmodified (apart from the server patch).
-        if (GDPSConfig.GEODE_ENABLED) {
-            val geodeFailed = try {
-                loadGeodeLibrary()
-                false
+        // Geode is optional per GD version (checkbox in the launcher) and downloaded from the server.
+        val geode = GDPSGeode.enabledLibrary()
+        if (geode != null) {
+            try {
+                println("Loading Geode from ${geode.path}")
+                System.load(geode.path)
             } catch (e: UnsatisfiedLinkError) {
                 handleGeodeException(e)
-                true
             } catch (e: Exception) {
                 handleGeodeException(e)
-                true
             }
-
-            setupNotificationView(baseView, geodeFailed)
         }
     }
 

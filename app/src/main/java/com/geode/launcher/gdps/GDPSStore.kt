@@ -24,6 +24,7 @@ object GDPSStore {
     private const val KEY_INSTALLED = "installed"
     private const val KEY_SELECTED = "selectedGame"
     private const val KEY_DISMISSED = "dismissedAnnouncements"
+    private const val KEY_GEODE = "geodeEnabled"
 
     private lateinit var appContext: Context
 
@@ -72,4 +73,9 @@ object GDPSStore {
     var dismissedAnnouncements: Set<String>
         get() = prefs.getStringSet(KEY_DISMISSED, emptySet()) ?: emptySet()
         set(value) = prefs.edit { putStringSet(KEY_DISMISSED, value) }
+
+    /** Game ids that start with Geode. */
+    var geodeEnabled: Set<String>
+        get() = if (::appContext.isInitialized) prefs.getStringSet(KEY_GEODE, emptySet()) ?: emptySet() else emptySet()
+        set(value) = prefs.edit { putStringSet(KEY_GEODE, value.toSet()) }
 }
