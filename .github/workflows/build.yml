@@ -1,0 +1,86 @@
+name: Build launcher
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths-ignore: [ 'README.md' ]
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Java JDK
+        uses: actions/setup-java@v5
+        with:
+          java-version: 21
+          distribution: temurin
+          cache: gradle
+
+      # Two repository secrets keep every release signed with the same key, which Android
+      # requires to install an update over the old version:
+      #   GDPS_KEYSTORE_BASE64    the release keystore, base64 encoded
+      #   GDPS_KEYSTORE_PASSWORD  its password
+      - name: Set up signing key
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.GDPS_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.GDPS_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            {
+              echo "GDPS_KEYSTORE=$RUNNER_TEMP/release.jks"
+              echo "GDPS_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "GDPS_KEY_ALIAS=unnamedgdps"
+              echo "GDPS_KEY_PASSWORD=$KEYSTORE_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Signing secrets are missing. The APK is signed with a throwaway key and won't be published as a release."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        run: |
+          chmod +x ./gradlew
+          ./gradlew app:assembleRelease --stacktrace
+
+      - name: Collect APK
+        id: apk
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          cp "$APK" UnnamedGDPS.apk
+          VER=$(grep -m1 'versionName = ' app/build.gradle.kts | sed -E 's/.*"(.*)".*/\1/')
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          sha256sum UnnamedGDPS.apk
+
+      - name: Upload build
+        uses: actions/upload-artifact@v7
+        with:
+          name: UnnamedGDPS-${{ steps.apk.outputs.version }}
+          path: UnnamedGDPS.apk
+
+      - name: Publish release for a new app version
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ steps.apk.outputs.version }}
+        run: |
+          if gh release view "v$VER" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v$VER is already released; nothing to publish."
+          else
+            gh release create "v$VER" UnnamedGDPS.apk \
+              -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VER" \
+              --notes "Unnamed GDPS Android launcher $VER"
+          fi
