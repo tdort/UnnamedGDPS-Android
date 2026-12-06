@@ -339,6 +339,7 @@ bool demonInfoInit(void* self, int a, int b, int c, int d, int e, int f, int g, 
 }
 
 void loadDemonSheet() {
+    prepareResources();
     if (!cc::hasFrame("difficulty_11_btn_001.png")) cc::addSpriteFrames("UnnamedGDPSSheet.plist");
 }
 

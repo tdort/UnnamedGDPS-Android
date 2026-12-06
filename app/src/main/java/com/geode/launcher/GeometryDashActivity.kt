@@ -184,6 +184,7 @@ class GeometryDashActivity : AppCompatActivity(), Cocos2dxHelper.Cocos2dxHelperL
 
         // Unnamed GDPS additions to the game itself (credits, Legendary/Mythic demons, copy settings), see cpp/mobile
         try {
+            copyGdpsResources()
             System.loadLibrary("unnamedgdps")
         } catch (e: UnsatisfiedLinkError) {
             Log.e("GeodeLauncher", "Failed to load the Unnamed GDPS additions", e)
@@ -264,6 +265,25 @@ class GeometryDashActivity : AppCompatActivity(), Cocos2dxHelper.Cocos2dxHelperL
             notificationView.setContent {
                 LaunchNotification(cards)
             }
+        }
+    }
+
+    /**
+     * The game reads its pictures from its own APK only, so the mod's pictures (assets/UnnamedGDPSSheet*)
+     * are copied to a folder the game can open by path; cpp/mobile adds it to the game's search paths.
+     */
+    private fun copyGdpsResources() {
+        try {
+            val dir = File(filesDir, "unnamedgdps-resources")
+            dir.mkdirs()
+            assets.list("")?.filter { it.startsWith("UnnamedGDPSSheet") }?.forEach { name ->
+                val bytes = assets.open(name).use { it.readBytes() }
+                val out = File(dir, name)
+                if (!out.exists() || out.length() != bytes.size.toLong()) out.writeBytes(bytes)
+            }
+            android.system.Os.setenv("UNNAMEDGDPS_RESOURCES", dir.absolutePath, true)
+        } catch (e: Exception) {
+            Log.e("GeodeLauncher", "Failed to copy the Unnamed GDPS pictures", e)
         }
     }
 

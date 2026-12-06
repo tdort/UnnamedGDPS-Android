@@ -13,6 +13,7 @@
 #include <string>
 #include <new>
 #include <cstring>
+#include <cstdlib>
 
 namespace gdps {
 namespace {
@@ -128,6 +129,18 @@ bool hookRaw(Fn f, void* detour, void** original) {
 }
 
 void log(const char* text) { __android_log_print(ANDROID_LOG_INFO, "UnnamedGDPS", "%s", text); }
+
+// The game only finds pictures in its own APK; the launcher copies ours to a folder and says where
+// (UNNAMEDGDPS_RESOURCES). A path starting with / is opened as a file.
+void prepareResources() {
+    static bool done = false;
+    if (done) return;
+    done = true;
+    const char* dir = std::getenv("UNNAMEDGDPS_RESOURCES");
+    if (!dir || !*dir) { log("no resources folder"); return; }
+    void* files = fn<void* (*)()>(Fn::CCFileUtils_sharedFileUtils)();
+    if (files) fn<void (*)(void*, const char*)>(Fn::CCFileUtils_addSearchPath)(files, dir);
+}
 
 // the game uses the same libc++ (libc++_shared.so), so its std::string is ours
 void strInit(GStr* s, const char* text) {

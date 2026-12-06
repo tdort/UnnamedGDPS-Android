@@ -32,6 +32,9 @@ bool hook(Fn f, F detour, F* original) {
 
 void log(const char* text);
 
+/** Makes the mod's pictures findable by the game (Android: they're in a folder of their own). */
+void prepareResources();
+
 // ---- the game's std::string, as raw bytes -------------------------------------------------------
 // (libc++ on both, but Android and iOS lay it out differently)
 

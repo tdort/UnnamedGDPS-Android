@@ -59,3 +59,5 @@ X(CCSpriteFrameCache_spriteFrameByName, "_ZN7cocos2d18CCSpriteFrameCache17sprite
 X(CCSpriteFrameCache_addSpriteFramesWithFile, "_ZN7cocos2d18CCSpriteFrameCache23addSpriteFramesWithFileEPKc", 0x4635dc)
 X(CCScale9Sprite_create, "_ZN7cocos2d9extension14CCScale9Sprite6createEPKcNS_6CCRectE", 0x2b25ec)
 X(CCScale9Sprite_setOpacity, "_ZN7cocos2d9extension14CCScale9Sprite10setOpacityEh", 0x2b2eb4)
+X(CCFileUtils_sharedFileUtils, "_ZN7cocos2d11CCFileUtils15sharedFileUtilsEv", 0x2d2c1c)
+X(CCFileUtils_addSearchPath, "_ZN7cocos2d11CCFileUtils13addSearchPathEPKc", 0x1d0b2c)
