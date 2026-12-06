@@ -128,6 +128,7 @@ struct Api {
     void* (*input)(float, float, const char*, const char*, int, const char*);
     void (*allowedChars)(void*, std::string);
     void (*inputSetString)(void*, std::string);
+    void (*nodeScale)(void*, float);
     void* (*scale9)(const char*);
     void (*scale9Size)(void*, const Size&);
     void (*scale9Opacity)(void*, std::uint8_t);
@@ -152,6 +153,7 @@ bool loadApi() {
     api.input = sym<decltype(api.input)>("_ZN15CCTextInputNode6createEffPKcS1_iS1_");
     api.allowedChars = sym<decltype(api.allowedChars)>("_ZN15CCTextInputNode15setAllowedCharsENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE");
     api.inputSetString = sym<decltype(api.inputSetString)>("_ZN15CCTextInputNode9setStringENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE");
+    api.nodeScale = sym<decltype(api.nodeScale)>("_ZN7cocos2d6CCNode8setScaleEf");
     api.scale9 = sym<decltype(api.scale9)>("_ZN7cocos2d9extension14CCScale9Sprite6createEPKc");
     api.scale9Size = sym<decltype(api.scale9Size)>("_ZN7cocos2d9extension14CCScale9Sprite14setContentSizeERKNS_6CCSizeE");
     api.scale9Opacity = sym<decltype(api.scale9Opacity)>("_ZN7cocos2d9extension14CCScale9Sprite10setOpacityEh");
@@ -312,7 +314,7 @@ bool ShareLevelSettingsLayer_init(void* self, void* level, void* shareLayer) {
         api.setPosition(g.passwordBox, cx + 35.f, pwY);
         api.addChild(mainLayer, g.passwordBox, 2);
     }
-    if ((g.passwordInput = api.input(110.f, 30.f, "Type here", "Thonburi", 24, "bigFont.fnt"))) {
+    if ((g.passwordInput = api.input(220.f, 60.f, "Type here", "Thonburi", 24, "bigFont.fnt"))) {
         field<int>(g.passwordInput, kInputMaxLength) = 6;
         api.allowedChars(g.passwordInput, "0123456789");
         if (g.mode == Copy::Password) {
@@ -320,6 +322,7 @@ bool ShareLevelSettingsLayer_init(void* self, void* level, void* shareLayer) {
             std::snprintf(text, sizeof(text), "%06d", g.password);
             api.inputSetString(g.passwordInput, text);
         }
+        api.nodeScale(g.passwordInput, 0.5f); // bigFont is huge at full size
         api.setPosition(g.passwordInput, cx + 35.f, pwY);
         api.addChild(mainLayer, g.passwordInput, 3);
     }
