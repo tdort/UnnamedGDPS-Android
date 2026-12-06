@@ -22,8 +22,8 @@ android {
         minSdk = 24
         targetSdk = 37
         // raise both for every release, and put versionName in manifest.json → "androidLauncher"
-        versionCode = 5
-        versionName = "1.2.2"
+        versionCode = 6
+        versionName = "1.2.3"
 
         buildConfigField("boolean", "GOOGLE_PLAY_BUILD", "false")
         buildConfigField("String", "PREBUNDLED_GEODE", "null")

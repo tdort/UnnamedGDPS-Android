@@ -125,11 +125,12 @@ struct Api {
     void* (*lastObject)(void*);
     void* (*button)(void*, void*, void*, MenuHandler);
     const float* (*getPosition)(void*);
-    void (*scaleX)(void*, float);
-    void (*scaleY)(void*, float);
     void* (*input)(float, float, const char*, const char*, int, const char*);
     void (*allowedChars)(void*, std::string);
     void (*inputSetString)(void*, std::string);
+    void* (*scale9)(const char*);
+    void (*scale9Size)(void*, const Size&);
+    void (*scale9Opacity)(void*, std::uint8_t);
 } api;
 
 bool loadApi() {
@@ -148,11 +149,12 @@ bool loadApi() {
     api.getChildren = sym<decltype(api.getChildren)>("_ZN7cocos2d6CCNode11getChildrenEv");
     api.lastObject = sym<decltype(api.lastObject)>("_ZN7cocos2d7CCArray10lastObjectEv");
     api.getPosition = sym<decltype(api.getPosition)>("_ZN7cocos2d6CCNode11getPositionEv");
-    api.scaleX = sym<decltype(api.scaleX)>("_ZN7cocos2d8CCSprite9setScaleXEf");
-    api.scaleY = sym<decltype(api.scaleY)>("_ZN7cocos2d8CCSprite9setScaleYEf");
     api.input = sym<decltype(api.input)>("_ZN15CCTextInputNode6createEffPKcS1_iS1_");
     api.allowedChars = sym<decltype(api.allowedChars)>("_ZN15CCTextInputNode15setAllowedCharsENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE");
     api.inputSetString = sym<decltype(api.inputSetString)>("_ZN15CCTextInputNode9setStringENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE");
+    api.scale9 = sym<decltype(api.scale9)>("_ZN7cocos2d9extension14CCScale9Sprite6createEPKc");
+    api.scale9Size = sym<decltype(api.scale9Size)>("_ZN7cocos2d9extension14CCScale9Sprite14setContentSizeERKNS_6CCSizeE");
+    api.scale9Opacity = sym<decltype(api.scale9Opacity)>("_ZN7cocos2d9extension14CCScale9Sprite10setOpacityEh");
     api.button = sym<decltype(api.button)>("_ZN21CCMenuItemSpriteExtra6createEPN7cocos2d6CCNodeES2_PNS0_8CCObjectEMS3_FvS4_E");
 
     void** all = reinterpret_cast<void**>(&api);
@@ -300,9 +302,13 @@ bool ShareLevelSettingsLayer_init(void* self, void* level, void* shareLayer) {
     api.setPosition(g.passwordLabel, cx - 95.f, pwY);
     api.addChild(mainLayer, g.passwordLabel, 2);
 
-    if ((g.passwordBox = api.sprite("square02_small.png"))) {
-        api.scaleX(g.passwordBox, 2.9f);
-        api.scaleY(g.passwordBox, 0.8f);
+    // the dark rounded box GD draws behind its text inputs (square02_small.png is a file, not a sprite frame)
+    if ((g.passwordBox = api.scale9("square02_small.png"))) {
+        Size size;
+        size.width = 120.f;
+        size.height = 30.f;
+        api.scale9Size(g.passwordBox, size);
+        api.scale9Opacity(g.passwordBox, 100);
         api.setPosition(g.passwordBox, cx + 35.f, pwY);
         api.addChild(mainLayer, g.passwordBox, 2);
     }
