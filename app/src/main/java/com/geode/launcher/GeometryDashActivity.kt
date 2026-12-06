@@ -182,6 +182,13 @@ class GeometryDashActivity : AppCompatActivity(), Cocos2dxHelper.Cocos2dxHelperL
 
         LauncherFix.performPatches()
 
+        // Unnamed GDPS additions to the game itself (copy settings on the share screen), see cpp/gdps-mod.cpp
+        try {
+            System.loadLibrary("unnamedgdps")
+        } catch (e: UnsatisfiedLinkError) {
+            Log.e("GeodeLauncher", "Failed to load the Unnamed GDPS additions", e)
+        }
+
         if (GDPSConfig.GEODE_ENABLED) {
             loadInternalMods()
         }
