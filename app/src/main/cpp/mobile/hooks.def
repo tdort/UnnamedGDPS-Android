@@ -1,0 +1,15 @@
+// The functions the mobile mod replaces. On iOS each one is patched into the game file ahead of time
+// (ios/build.py), so adding a hook here means building a new IPA.
+H(ShareLevelSettingsLayer_init)
+H(ShareLevelSettingsLayer_onClose)
+H(MenuLayer_init)
+H(CCMenuItemSpriteExtra_create)
+H(GJDifficultySprite_getDifficultyFrame)
+H(LevelCell_loadCustomLevelCell)
+H(LevelInfoLayer_setupLevelInfo)
+H(LevelInfoLayer_updateLabelValues)
+H(DemonFilterSelectLayer_init)
+H(GameLevelManager_writeSpecialFilters)
+H(RateDemonLayer_init)
+H(DemonInfoPopup_createFromString)
+H(DemonInfoPopup_init)

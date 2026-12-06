@@ -1,0 +1,159 @@
+// Android: the game library (libcocos2dcpp.so) exports its functions, so they're found by name.
+// Hooks overwrite the start of a function with a jump; the overwritten instructions go to a
+// trampoline (rewritten if they depend on where they are) so the original can still run.
+// Loaded by the launcher's GeometryDashActivity right after the game's library.
+#include "api.hpp"
+
+#include <jni.h>
+#include <dlfcn.h>
+#include <link.h>
+#include <sys/mman.h>
+#include <unistd.h>
+#include <android/log.h>
+#include <string>
+#include <new>
+#include <cstring>
+
+namespace gdps {
+namespace {
+
+void* g_game = nullptr;
+
+const char* const kSymbols[] = {
+#define X(name, android, ios) android,
+#include "functions.def"
+#undef X
+};
+void* g_addresses[static_cast<int>(Fn::Count)] = {};
+bool g_looked[static_cast<int>(Fn::Count)] = {};
+
+int findGame(dl_phdr_info* info, size_t, void* out) {
+    if (info->dlpi_name && std::strstr(info->dlpi_name, "libcocos2dcpp.so")) {
+        *static_cast<const char**>(out) = info->dlpi_name;
+        return 1;
+    }
+    return 0;
+}
+
+// ---- inline hooks -------------------------------------------------------------------------------
+
+bool protect(void* address, size_t size, int prot) {
+    auto page = static_cast<uintptr_t>(getpagesize());
+    auto start = reinterpret_cast<uintptr_t>(address) & ~(page - 1);
+    auto end = (reinterpret_cast<uintptr_t>(address) + size + page - 1) & ~(page - 1);
+    return mprotect(reinterpret_cast<void*>(start), end - start, prot) == 0;
+}
+
+void writeJump(uint32_t* at, const void* to) {
+    at[0] = 0x58000051; // ldr x17, #8
+    at[1] = 0xd61f0220; // br x17
+    std::memcpy(at + 2, &to, sizeof(to));
+}
+
+/**
+ * Copies one instruction from `pc` into the trampoline at `out`. Instructions that use their own
+ * address are rewritten to load the absolute value from `literals`. Returns the number of words
+ * written, or 0 if the instruction can't be moved.
+ */
+int relocate(uint32_t ins, uintptr_t pc, uint32_t* out, uint64_t* literal) {
+    auto loadLiteral = [&](unsigned rd, uint64_t value) {
+        *literal = value;
+        auto distance = reinterpret_cast<intptr_t>(literal) - reinterpret_cast<intptr_t>(out);
+        out[0] = 0x58000000 | (static_cast<uint32_t>(distance / 4) << 5) | rd; // ldr xd, literal
+    };
+    if ((ins & 0x9f000000) == 0x90000000) { // adrp xd, page
+        int64_t imm = ((ins >> 29) & 3) | (((ins >> 5) & 0x7ffff) << 2);
+        if (imm & (1 << 20)) imm -= 1 << 21;
+        loadLiteral(ins & 31, (pc & ~uintptr_t(0xfff)) + (imm << 12));
+        return 1;
+    }
+    if ((ins & 0x9f000000) == 0x10000000) { // adr xd, label
+        int64_t imm = ((ins >> 29) & 3) | (((ins >> 5) & 0x7ffff) << 2);
+        if (imm & (1 << 20)) imm -= 1 << 21;
+        loadLiteral(ins & 31, pc + imm);
+        return 1;
+    }
+    if ((ins & 0x7c000000) == 0x14000000 || (ins & 0xfe000000) == 0x54000000 || (ins & 0x7e000000) == 0x34000000 ||
+        (ins & 0x7e000000) == 0x36000000 || (ins & 0x3b000000) == 0x18000000) {
+        return 0; // branches and literal loads: not needed so far
+    }
+    out[0] = ins;
+    return 1;
+}
+
+bool hookAt(uint32_t* target, void* detour, void** original) {
+    // trampoline: 4 moved instructions, a jump back (4 words), then up to 4 literals
+    auto* tramp = static_cast<uint32_t*>(mmap(nullptr, 64, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0));
+    if (tramp == MAP_FAILED) return false;
+    auto* literals = reinterpret_cast<uint64_t*>(tramp + 8);
+    for (int i = 0; i < 4; i++) {
+        if (!relocate(target[i], reinterpret_cast<uintptr_t>(target + i), tramp + i, literals + i)) {
+            munmap(tramp, 64);
+            return false;
+        }
+    }
+    writeJump(tramp + 4, target + 4);
+    __builtin___clear_cache(reinterpret_cast<char*>(tramp), reinterpret_cast<char*>(tramp + 16));
+    if (!protect(tramp, 64, PROT_READ | PROT_EXEC)) return false;
+
+    bool rwx = protect(target, 16, PROT_READ | PROT_WRITE | PROT_EXEC);
+    if (!rwx && !protect(target, 16, PROT_READ | PROT_WRITE)) return false;
+    writeJump(target, detour);
+    protect(target, 16, PROT_READ | PROT_EXEC);
+    __builtin___clear_cache(reinterpret_cast<char*>(target), reinterpret_cast<char*>(target + 4));
+
+    *original = tramp;
+    return true;
+}
+
+}
+
+void* address(Fn f) {
+    int i = static_cast<int>(f);
+    if (!g_looked[i]) {
+        g_addresses[i] = g_game ? dlsym(g_game, kSymbols[i]) : nullptr;
+        g_looked[i] = true;
+        if (!g_addresses[i]) __android_log_print(ANDROID_LOG_WARN, "UnnamedGDPS", "missing %s", kSymbols[i]);
+    }
+    return g_addresses[i];
+}
+
+bool hookRaw(Fn f, void* detour, void** original) {
+    auto* target = static_cast<uint32_t*>(address(f));
+    if (!target || !hookAt(target, detour, original)) {
+        __android_log_print(ANDROID_LOG_WARN, "UnnamedGDPS", "can't hook %s", kSymbols[static_cast<int>(f)]);
+        return false;
+    }
+    return true;
+}
+
+void log(const char* text) { __android_log_print(ANDROID_LOG_INFO, "UnnamedGDPS", "%s", text); }
+
+// the game uses the same libc++ (libc++_shared.so), so its std::string is ours
+void strInit(GStr* s, const char* text) {
+    new (s) std::string(text);
+}
+void strFree(GStr* s) {
+    using std::string;
+    reinterpret_cast<string*>(s)->~string();
+}
+const char* strData(const GStr* s) { return reinterpret_cast<const std::string*>(s)->c_str(); }
+
+}
+
+extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM*, void*) {
+#if !defined(__aarch64__)
+    // offsets and hooks are for 64-bit ARM only; 32-bit devices just play without the additions
+    return JNI_VERSION_1_6;
+#endif
+    const char* path = nullptr;
+    dl_iterate_phdr(&gdps::findGame, &path);
+    if (path) gdps::g_game = dlopen(path, RTLD_NOW | RTLD_NOLOAD);
+    if (gdps::g_game) {
+        gdps::setupAll();
+        gdps::log("ready");
+    } else {
+        gdps::log("game library isn't loaded");
+    }
+    return JNI_VERSION_1_6;
+}

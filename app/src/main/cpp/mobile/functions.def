@@ -1,0 +1,62 @@
+// Every game function the mobile mod uses, for both mobile platforms (Geometry Dash 2.2091).
+//   X(name, Android symbol in libcocos2dcpp.so, iOS offset in the GeometryJump executable)
+// iOS offsets come from Geode's bindings; the few the bindings don't have were found by comparing the
+// iOS code with the Android code (notes next to them).
+
+// share settings (copy password)
+X(ShareLevelSettingsLayer_init, "_ZN23ShareLevelSettingsLayer4initEP11GJGameLevelP15ShareLevelLayer", 0x314e5c)
+X(ShareLevelSettingsLayer_onClose, "_ZN23ShareLevelSettingsLayer7onCloseEPN7cocos2d8CCObjectE", 0x315750)
+X(CCTextInputNode_create, "_ZN15CCTextInputNode6createEffPKcS1_iS1_", 0x1fad98)
+X(CCTextInputNode_setAllowedChars, "_ZN15CCTextInputNode15setAllowedCharsENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE", 0x1fbb48)
+X(CCTextInputNode_setString, "_ZN15CCTextInputNode9setStringENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE", 0x1fbc80)
+
+// main menu and credits
+X(MenuLayer_init, "_ZN9MenuLayer4initEv", 0x3038ac)
+X(MenuLayer_onAchievements, "_ZN9MenuLayer14onAchievementsEPN7cocos2d8CCObjectE", 0x304db4)
+X(MenuLayer_onOptions, "_ZN9MenuLayer9onOptionsEPN7cocos2d8CCObjectE", 0x304e00)
+X(MenuLayer_onStats, "_ZN9MenuLayer7onStatsEPN7cocos2d8CCObjectE", 0x304e4c)
+X(MenuLayer_onNewgrounds, "_ZN9MenuLayer12onNewgroundsEPN7cocos2d8CCObjectE", 0x304e98)
+// the socials sit at the same distance from onAchievements as on macOS (m1 - 0x2f68)
+X(MenuLayer_onFacebook, "_ZN9MenuLayer10onFacebookEPN7cocos2d8CCObjectE", 0x304f94)
+X(MenuLayer_onTwitter, "_ZN9MenuLayer9onTwitterEPN7cocos2d8CCObjectE", 0x304fb8)
+X(MenuLayer_onYouTube, "_ZN9MenuLayer9onYouTubeEPN7cocos2d8CCObjectE", 0x304fdc)
+X(MenuLayer_onTwitch, "_ZN9MenuLayer8onTwitchEPN7cocos2d8CCObjectE", 0x305000)
+X(MenuLayer_onDiscord, "_ZN9MenuLayer9onDiscordEPN7cocos2d8CCObjectE", 0x305024)
+X(CCMenuItemSpriteExtra_create, "_ZN21CCMenuItemSpriteExtra6createEPN7cocos2d6CCNodeES2_PNS0_8CCObjectEMS3_FvS4_E", 0x2b0120)
+X(FLAlertLayer_create, "_ZN12FLAlertLayer6createEP20FLAlertLayerProtocolPKcNSt6__ndk112basic_stringIcNS4_11char_traitsIcEENS4_9allocatorIcEEEES3_S3_f", 0x34aaf0)
+X(FLAlertLayer_show, "_ZN12FLAlertLayer4showEv", 0x34bbac)
+X(CCApplication_sharedApplication, "_ZN7cocos2d13CCApplication17sharedApplicationEv", 0x240d6c)
+X(CCApplication_openURL, "_ZN7cocos2d13CCApplication7openURLEPKc", 0x240cb4)
+
+// Legendary and Mythic demons
+X(GJDifficultySprite_getDifficultyFrame, "_ZN18GJDifficultySprite18getDifficultyFrameEi16GJDifficultyName", 0x38069c)
+X(LevelCell_loadCustomLevelCell, "_ZN9LevelCell19loadCustomLevelCellEv", 0x13362c)
+// between downloadLevel and setupPlatformerStats, as on macOS
+X(LevelInfoLayer_setupLevelInfo, "_ZN14LevelInfoLayer14setupLevelInfoEv", 0x2a788)
+X(LevelInfoLayer_updateLabelValues, "_ZN14LevelInfoLayer17updateLabelValuesEv", 0x2cb74)
+X(DemonFilterSelectLayer_init, "_ZN22DemonFilterSelectLayer4initEv", 0x5f990)
+X(DemonFilterSelectLayer_selectRating, "_ZN22DemonFilterSelectLayer12selectRatingEPN7cocos2d8CCObjectE", 0x5fdc8)
+X(GameLevelManager_sharedState, "_ZN16GameLevelManager11sharedStateEv", 0x90fec)
+X(GameLevelManager_getIntForKey, "_ZN16GameLevelManager12getIntForKeyEPKc", 0xcdd64)
+X(GameLevelManager_writeSpecialFilters, "_ZN16GameLevelManager19writeSpecialFiltersEP14GJSearchObject", 0xb58cc)
+X(RateDemonLayer_init, "_ZN14RateDemonLayer4initEi", 0x4a8a04)
+// the callback RateDemonLayer::init gives its face buttons
+X(RateDemonLayer_selectRating, "_ZN14RateDemonLayer12selectRatingEPN7cocos2d8CCObjectE", 0x4a8e14)
+X(DemonInfoPopup_createFromString, "_ZN14DemonInfoPopup16createFromStringENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE", 0x22f7c8)
+X(DemonInfoPopup_init, "_ZN14DemonInfoPopup4initEiiiiiiiiiiii", 0x231614)
+
+// cocos2d
+X(CCDirector_sharedDirector, "_ZN7cocos2d10CCDirector14sharedDirectorEv", 0x20642c)
+X(CCDirector_getWinSize, "_ZN7cocos2d10CCDirector10getWinSizeEv", 0x2070e8)
+X(CCLabelBMFont_create, "_ZN7cocos2d13CCLabelBMFont6createEPKcS2_", 0x397a08)
+X(CCLabelBMFont_setString, "_ZN7cocos2d13CCLabelBMFont9setStringEPKc", 0x3986f4)
+X(CCLabelBMFont_setColor, "_ZN7cocos2d13CCLabelBMFont8setColorERKNS_10_ccColor3BE", 0x39895c)
+X(CCSprite_createWithSpriteFrameName, "_ZN7cocos2d8CCSprite25createWithSpriteFrameNameEPKc", 0x2d4198)
+X(CCSprite_setFlipX, "_ZN7cocos2d8CCSprite8setFlipXEb", 0x2d5af8)
+// called by DemonFilterSelectLayer::init right after CCMenuItemSpriteExtra::create
+X(CCArray_addObject, "_ZN7cocos2d7CCArray9addObjectEPNS_8CCObjectE", 0x2e74e0)
+X(CCSpriteFrameCache_sharedSpriteFrameCache, "_ZN7cocos2d18CCSpriteFrameCache22sharedSpriteFrameCacheEv", 0x462b98)
+X(CCSpriteFrameCache_spriteFrameByName, "_ZN7cocos2d18CCSpriteFrameCache17spriteFrameByNameEPKc", 0x463a74)
+X(CCSpriteFrameCache_addSpriteFramesWithFile, "_ZN7cocos2d18CCSpriteFrameCache23addSpriteFramesWithFileEPKc", 0x4635dc)
+X(CCScale9Sprite_create, "_ZN7cocos2d9extension14CCScale9Sprite6createEPKcNS_6CCRectE", 0x2b25ec)
+X(CCScale9Sprite_setOpacity, "_ZN7cocos2d9extension14CCScale9Sprite10setOpacityEh", 0x2b2eb4)

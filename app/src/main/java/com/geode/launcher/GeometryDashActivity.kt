@@ -182,7 +182,7 @@ class GeometryDashActivity : AppCompatActivity(), Cocos2dxHelper.Cocos2dxHelperL
 
         LauncherFix.performPatches()
 
-        // Unnamed GDPS additions to the game itself (copy settings on the share screen), see cpp/gdps-mod.cpp
+        // Unnamed GDPS additions to the game itself (credits, Legendary/Mythic demons, copy settings), see cpp/mobile
         try {
             System.loadLibrary("unnamedgdps")
         } catch (e: UnsatisfiedLinkError) {
