@@ -16,17 +16,16 @@ X(MenuLayer_onAchievements, "_ZN9MenuLayer14onAchievementsEPN7cocos2d8CCObjectE"
 X(MenuLayer_onOptions, "_ZN9MenuLayer9onOptionsEPN7cocos2d8CCObjectE", 0x304e00)
 X(MenuLayer_onStats, "_ZN9MenuLayer7onStatsEPN7cocos2d8CCObjectE", 0x304e4c)
 X(MenuLayer_onNewgrounds, "_ZN9MenuLayer12onNewgroundsEPN7cocos2d8CCObjectE", 0x304e98)
-// the socials sit at the same distance from onAchievements as on macOS (m1 - 0x2f68)
-X(MenuLayer_onFacebook, "_ZN9MenuLayer10onFacebookEPN7cocos2d8CCObjectE", 0x304f94)
-X(MenuLayer_onTwitter, "_ZN9MenuLayer9onTwitterEPN7cocos2d8CCObjectE", 0x304fb8)
-X(MenuLayer_onYouTube, "_ZN9MenuLayer9onYouTubeEPN7cocos2d8CCObjectE", 0x304fdc)
-X(MenuLayer_onTwitch, "_ZN9MenuLayer8onTwitchEPN7cocos2d8CCObjectE", 0x305000)
-X(MenuLayer_onDiscord, "_ZN9MenuLayer9onDiscordEPN7cocos2d8CCObjectE", 0x305024)
+// the socials: the small functions after onNewgrounds, told apart by the link each one opens
+X(MenuLayer_onFacebook, "_ZN9MenuLayer10onFacebookEPN7cocos2d8CCObjectE", 0x304f70)
+X(MenuLayer_onTwitter, "_ZN9MenuLayer9onTwitterEPN7cocos2d8CCObjectE", 0x304f94)
+X(MenuLayer_onYouTube, "_ZN9MenuLayer9onYouTubeEPN7cocos2d8CCObjectE", 0x304fb8)
+X(MenuLayer_onTwitch, "_ZN9MenuLayer8onTwitchEPN7cocos2d8CCObjectE", 0x304fdc)
+X(MenuLayer_onDiscord, "_ZN9MenuLayer9onDiscordEPN7cocos2d8CCObjectE", 0x305000)
 X(CCMenuItemSpriteExtra_create, "_ZN21CCMenuItemSpriteExtra6createEPN7cocos2d6CCNodeES2_PNS0_8CCObjectEMS3_FvS4_E", 0x2b0120)
 X(FLAlertLayer_create, "_ZN12FLAlertLayer6createEP20FLAlertLayerProtocolPKcNSt6__ndk112basic_stringIcNS4_11char_traitsIcEENS4_9allocatorIcEEEES3_S3_f", 0x34aaf0)
 X(FLAlertLayer_show, "_ZN12FLAlertLayer4showEv", 0x34bbac)
 X(CCApplication_sharedApplication, "_ZN7cocos2d13CCApplication17sharedApplicationEv", 0x240d6c)
-X(CCApplication_openURL, "_ZN7cocos2d13CCApplication7openURLEPKc", 0x240cb4)
 
 // Legendary and Mythic demons
 X(GJDifficultySprite_getDifficultyFrame, "_ZN18GJDifficultySprite18getDifficultyFrameEi16GJDifficultyName", 0x38069c)

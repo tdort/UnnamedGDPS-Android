@@ -88,7 +88,7 @@ void addSpriteFrames(const char* plist) {
 
 void openUrl(const char* url) {
     void* app = fn<void* (*)()>(Fn::CCApplication_sharedApplication)();
-    if (app) fn<void (*)(void*, const char*)>(Fn::CCApplication_openURL)(app, url);
+    if (app) virt<void (*)(void*, const char*)>(app, 0x68)(app, url); // CCApplication::openURL, as GD calls it
 }
 
 }
