@@ -16,7 +16,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <random>
+#include <string>
 
 #define LOG(...) __android_log_print(ANDROID_LOG_INFO, "UnnamedGDPS", __VA_ARGS__)
 
@@ -125,6 +125,11 @@ struct Api {
     void* (*lastObject)(void*);
     void* (*button)(void*, void*, void*, MenuHandler);
     const float* (*getPosition)(void*);
+    void (*scaleX)(void*, float);
+    void (*scaleY)(void*, float);
+    void* (*input)(float, float, const char*, const char*, int, const char*);
+    void (*allowedChars)(void*, std::string);
+    void (*inputSetString)(void*, std::string);
 } api;
 
 bool loadApi() {
@@ -143,6 +148,11 @@ bool loadApi() {
     api.getChildren = sym<decltype(api.getChildren)>("_ZN7cocos2d6CCNode11getChildrenEv");
     api.lastObject = sym<decltype(api.lastObject)>("_ZN7cocos2d7CCArray10lastObjectEv");
     api.getPosition = sym<decltype(api.getPosition)>("_ZN7cocos2d6CCNode11getPositionEv");
+    api.scaleX = sym<decltype(api.scaleX)>("_ZN7cocos2d8CCSprite9setScaleXEf");
+    api.scaleY = sym<decltype(api.scaleY)>("_ZN7cocos2d8CCSprite9setScaleYEf");
+    api.input = sym<decltype(api.input)>("_ZN15CCTextInputNode6createEffPKcS1_iS1_");
+    api.allowedChars = sym<decltype(api.allowedChars)>("_ZN15CCTextInputNode15setAllowedCharsENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE");
+    api.inputSetString = sym<decltype(api.inputSetString)>("_ZN15CCTextInputNode9setStringENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE");
     api.button = sym<decltype(api.button)>("_ZN21CCMenuItemSpriteExtra6createEPN7cocos2d6CCNodeES2_PNS0_8CCObjectEMS3_FvS4_E");
 
     void** all = reinterpret_cast<void**>(&api);
@@ -163,6 +173,9 @@ constexpr std::uintptr_t kMainLayer = 0x248;     // FLAlertLayer::m_mainLayer
 constexpr std::uintptr_t kButtonMenu = 0x228;    // FLAlertLayer::m_buttonMenu
 constexpr std::uintptr_t kPassword = 0x3d4;     // GJGameLevel::m_password (seeded: value = [0x3d4] - [0x3d8])
 constexpr std::uintptr_t kPasswordSeed = 0x3d8;
+constexpr std::uintptr_t kInputTextField = 0x240; // CCTextInputNode::m_textField
+constexpr std::uintptr_t kInputMaxLength = 0x250; // CCTextInputNode::m_maxLabelLength
+constexpr std::uintptr_t kGetStringSlot = 0x4e0;  // CCTextFieldTTF::getString in its vtable
 
 // What the server understands: 1 = free copy, 2 = no copying (this mod), 1XXXXXX = password XXXXXX
 enum class Copy { Free, Password, Off };
@@ -173,42 +186,57 @@ struct State {
     int password = 0;
     void* modeLabel = nullptr;
     void* passwordLabel = nullptr;
-    void* passwordButton = nullptr;
+    void* passwordBox = nullptr;
+    void* passwordInput = nullptr;
 } g;
 
 int readPassword(void* level) { return field<int>(level, kPassword) - field<int>(level, kPasswordSeed); }
 void writePassword(void* level, int value) { field<int>(level, kPassword) = value + field<int>(level, kPasswordSeed); }
 
-int randomPassword() {
-    static std::mt19937 rng{std::random_device{}()};
-    return std::uniform_int_distribution<int>(1, 999999)(rng);
+/** The digits typed in the box, as a password (-1 if there are none). */
+int typedPassword() {
+    if (!g.passwordInput) return -1;
+    void* textField = field<void*>(g.passwordInput, kInputTextField);
+    if (!textField) return -1;
+    auto getString = *reinterpret_cast<const char* (**)(void*)>(*static_cast<std::uint8_t**>(textField) + kGetStringSlot);
+    const char* text = getString(textField);
+    int value = 0, digits = 0;
+    for (; text && *text && digits < 6; text++) {
+        if (*text >= '0' && *text <= '9') { value = value * 10 + (*text - '0'); digits++; }
+    }
+    return digits ? value : -1;
 }
 
-void apply(bool write = true) {
+/** Puts the choice into the level (the password from the box). */
+void save() {
     if (!g.level) return;
-    if (write) writePassword(g.level, g.mode == Copy::Free ? 1 : g.mode == Copy::Off ? 2 : 1000000 + g.password);
+    int value = 1;
+    if (g.mode == Copy::Off) value = 2;
+    else if (g.mode == Copy::Password) {
+        int typed = typedPassword();
+        value = typed >= 0 ? 1000000 + typed : 1; // an empty box means free copy
+    }
+    writePassword(g.level, value);
+}
 
+void apply() {
+    if (!g.level) return;
     api.setString(g.modeLabel, g.mode == Copy::Free ? "Free copy" : g.mode == Copy::Off ? "No copying" : "Password");
-    char text[32];
-    std::snprintf(text, sizeof(text), "Password: %06d", g.password);
-    api.setString(g.passwordLabel, text);
-    api.setVisible(g.passwordLabel, g.mode == Copy::Password);
-    api.setVisible(g.passwordButton, g.mode == Copy::Password);
+    bool show = g.mode == Copy::Password;
+    api.setVisible(g.passwordLabel, show);
+    if (g.passwordBox) api.setVisible(g.passwordBox, show);
+    if (g.passwordInput) api.setVisible(g.passwordInput, show);
 }
 
 void onPrev(void*, void*) {
     g.mode = g.mode == Copy::Free ? Copy::Off : g.mode == Copy::Password ? Copy::Free : Copy::Password;
-    if (g.mode == Copy::Password && g.password == 0) g.password = randomPassword();
     apply();
+    save();
 }
 void onNext(void*, void*) {
     g.mode = g.mode == Copy::Free ? Copy::Password : g.mode == Copy::Password ? Copy::Off : Copy::Free;
-    if (g.mode == Copy::Password && g.password == 0) g.password = randomPassword();
     apply();
-}
-void onNewPassword(void*, void*) {
-    g.password = randomPassword();
-    apply();
+    save();
 }
 
 void* button(const char* frame, float scale, bool flip, void* target, void (*callback)(void*, void*)) {
@@ -267,17 +295,41 @@ bool ShareLevelSettingsLayer_init(void* self, void* level, void* shareLayer) {
     if (void* b = button("navArrowBtn_001.png", 0.45f, true, self, &onPrev)) place(b, cx - 40.f, rowY);
     if (void* b = button("navArrowBtn_001.png", 0.45f, false, self, &onNext)) place(b, cx + 110.f, rowY);
 
-    g.passwordLabel = api.label("Password: 000000", "bigFont.fnt");
-    api.labelScale(g.passwordLabel, 0.4f);
-    api.setPosition(g.passwordLabel, cx - 10.f, pwY);
+    g.passwordLabel = api.label("Password", "goldFont.fnt");
+    api.labelScale(g.passwordLabel, 0.6f);
+    api.setPosition(g.passwordLabel, cx - 95.f, pwY);
     api.addChild(mainLayer, g.passwordLabel, 2);
 
-    if ((g.passwordButton = button("GJ_updateBtn_001.png", 0.45f, false, self, &onNewPassword))) {
-        place(g.passwordButton, cx + 95.f, pwY);
+    if ((g.passwordBox = api.sprite("square02_small.png"))) {
+        api.scaleX(g.passwordBox, 2.9f);
+        api.scaleY(g.passwordBox, 0.8f);
+        api.setPosition(g.passwordBox, cx + 35.f, pwY);
+        api.addChild(mainLayer, g.passwordBox, 2);
+    }
+    if ((g.passwordInput = api.input(110.f, 30.f, "Type here", "Thonburi", 24, "bigFont.fnt"))) {
+        field<int>(g.passwordInput, kInputMaxLength) = 6;
+        api.allowedChars(g.passwordInput, "0123456789");
+        if (g.mode == Copy::Password) {
+            char text[8];
+            std::snprintf(text, sizeof(text), "%06d", g.password);
+            api.inputSetString(g.passwordInput, text);
+        }
+        api.setPosition(g.passwordInput, cx + 35.f, pwY);
+        api.addChild(mainLayer, g.passwordInput, 3);
     }
 
-    apply(false); // only change the level when the player picks something
+    apply(); // the level only changes when the player picks something
     return true;
+}
+
+using Close = void (*)(void*, void*);
+Close ShareLevelSettingsLayer_onClose_original = nullptr;
+
+// the back button and the close button both end up here: save what was typed
+void ShareLevelSettingsLayer_onClose(void* self, void* sender) {
+    if (g.level && g.mode == Copy::Password) save();
+    g = {};
+    ShareLevelSettingsLayer_onClose_original(self, sender);
 }
 
 void setup() {
@@ -293,6 +345,8 @@ void setup() {
              &ShareLevelSettingsLayer_init, &ShareLevelSettingsLayer_init_original)) {
         LOG("copy settings ready");
     }
+    hook("_ZN23ShareLevelSettingsLayer7onCloseEPN7cocos2d8CCObjectE",
+         &ShareLevelSettingsLayer_onClose, &ShareLevelSettingsLayer_onClose_original);
 }
 
 }
