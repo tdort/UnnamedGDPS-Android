@@ -124,6 +124,7 @@ struct Api {
     void* (*getChildren)(void*);
     void* (*lastObject)(void*);
     void* (*button)(void*, void*, void*, MenuHandler);
+    const float* (*getPosition)(void*);
 } api;
 
 bool loadApi() {
@@ -141,6 +142,7 @@ bool loadApi() {
     api.flipX = sym<decltype(api.flipX)>("_ZN7cocos2d8CCSprite8setFlipXEb");
     api.getChildren = sym<decltype(api.getChildren)>("_ZN7cocos2d6CCNode11getChildrenEv");
     api.lastObject = sym<decltype(api.lastObject)>("_ZN7cocos2d7CCArray10lastObjectEv");
+    api.getPosition = sym<decltype(api.getPosition)>("_ZN7cocos2d6CCNode11getPositionEv");
     api.button = sym<decltype(api.button)>("_ZN21CCMenuItemSpriteExtra6createEPN7cocos2d6CCNodeES2_PNS0_8CCObjectEMS3_FvS4_E");
 
     void** all = reinterpret_cast<void**>(&api);
@@ -158,6 +160,7 @@ T& field(void* obj, std::uintptr_t offset) {
 // ---- copy settings ------------------------------------------------------------------------------
 
 constexpr std::uintptr_t kMainLayer = 0x248;     // FLAlertLayer::m_mainLayer
+constexpr std::uintptr_t kButtonMenu = 0x228;    // FLAlertLayer::m_buttonMenu
 constexpr std::uintptr_t kPassword = 0x3d4;     // GJGameLevel::m_password (seeded: value = [0x3d4] - [0x3d8])
 constexpr std::uintptr_t kPasswordSeed = 0x3d8;
 
@@ -170,7 +173,7 @@ struct State {
     int password = 0;
     void* modeLabel = nullptr;
     void* passwordLabel = nullptr;
-    void* passwordMenu = nullptr;
+    void* passwordButton = nullptr;
 } g;
 
 int readPassword(void* level) { return field<int>(level, kPassword) - field<int>(level, kPasswordSeed); }
@@ -190,7 +193,7 @@ void apply(bool write = true) {
     std::snprintf(text, sizeof(text), "Password: %06d", g.password);
     api.setString(g.passwordLabel, text);
     api.setVisible(g.passwordLabel, g.mode == Copy::Password);
-    api.setVisible(g.passwordMenu, g.mode == Copy::Password);
+    api.setVisible(g.passwordButton, g.mode == Copy::Password);
 }
 
 void onPrev(void*, void*) {
@@ -253,23 +256,24 @@ bool ShareLevelSettingsLayer_init(void* self, void* level, void* shareLayer) {
     api.setPosition(g.modeLabel, cx + 35.f, rowY);
     api.addChild(mainLayer, g.modeLabel, 2);
 
-    void* menu = api.menu();
-    api.setPosition(menu, 0.f, 0.f);
-    api.addChild(mainLayer, menu, 3);
-    if (void* b = button("navArrowBtn_001.png", 0.45f, true, self, &onPrev)) { api.addChild(menu, b, 0); api.setPosition(b, cx - 40.f, rowY); }
-    if (void* b = button("navArrowBtn_001.png", 0.45f, false, self, &onNext)) { api.addChild(menu, b, 0); api.setPosition(b, cx + 110.f, rowY); }
+    // buttons go into the popup's own button menu: menus added later don't get touches in a popup
+    void* menu = field<void*>(self, kButtonMenu);
+    if (!menu) return true;
+    const float* menuPos = api.getPosition(menu);
+    auto place = [&](void* b, float x, float y) {
+        api.addChild(menu, b, 0);
+        api.setPosition(b, x - menuPos[0], y - menuPos[1]);
+    };
+    if (void* b = button("navArrowBtn_001.png", 0.45f, true, self, &onPrev)) place(b, cx - 40.f, rowY);
+    if (void* b = button("navArrowBtn_001.png", 0.45f, false, self, &onNext)) place(b, cx + 110.f, rowY);
 
     g.passwordLabel = api.label("Password: 000000", "bigFont.fnt");
     api.labelScale(g.passwordLabel, 0.4f);
     api.setPosition(g.passwordLabel, cx - 10.f, pwY);
     api.addChild(mainLayer, g.passwordLabel, 2);
 
-    g.passwordMenu = api.menu();
-    api.setPosition(g.passwordMenu, 0.f, 0.f);
-    api.addChild(mainLayer, g.passwordMenu, 3);
-    if (void* b = button("GJ_updateBtn_001.png", 0.45f, false, self, &onNewPassword)) {
-        api.addChild(g.passwordMenu, b, 0);
-        api.setPosition(b, cx + 95.f, pwY);
+    if ((g.passwordButton = button("GJ_updateBtn_001.png", 0.45f, false, self, &onNewPassword))) {
+        place(g.passwordButton, cx + 95.f, pwY);
     }
 
     apply(false); // only change the level when the player picks something
