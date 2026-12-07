@@ -14,6 +14,7 @@
 #include <new>
 #include <cstring>
 #include <cstdlib>
+#include <thread>
 
 namespace gdps {
 namespace {
@@ -142,6 +143,49 @@ void prepareResources() {
     if (files) fn<void (*)(void*, const char*)>(Fn::CCFileUtils_addSearchPath)(files, dir);
 }
 
+// ---- web requests, through the launcher's Java side (com.geode.launcher.gdps.GdpsNet) ----------
+
+namespace {
+JavaVM* g_vm = nullptr;
+jclass g_net = nullptr;     // global ref, found while the app's class loader is active (JNI_OnLoad)
+jmethodID g_get = nullptr;
+}
+
+bool httpGet(const char* url, char* out, size_t size) {
+    if (!size) return false;
+    out[0] = 0;
+    if (!g_vm || !g_net || !g_get) return false;
+    JNIEnv* env = nullptr;
+    bool attached = false;
+    if (g_vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) {
+        if (g_vm->AttachCurrentThread(&env, nullptr) != JNI_OK) return false;
+        attached = true;
+    }
+    bool ok = false;
+    jstring jurl = env->NewStringUTF(url);
+    auto result = static_cast<jstring>(env->CallStaticObjectMethod(g_net, g_get, jurl));
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    if (result) {
+        const char* chars = env->GetStringUTFChars(result, nullptr);
+        if (chars) {
+            std::strncpy(out, chars, size - 1);
+            out[size - 1] = 0;
+            env->ReleaseStringUTFChars(result, chars);
+            ok = true;
+        }
+        env->DeleteLocalRef(result);
+    }
+    env->DeleteLocalRef(jurl);
+    if (attached) g_vm->DetachCurrentThread();
+    return ok;
+}
+
+void runInBackground(void (*job)(void*), void* arg) {
+    std::thread([job, arg] { job(arg); }).detach();
+}
+
+void quitGame() { std::exit(0); }
+
 // the game uses the same libc++ (libc++_shared.so), so its std::string is ours
 void strInit(GStr* s, const char* text) {
     new (s) std::string(text);
@@ -154,11 +198,20 @@ const char* strData(const GStr* s) { return reinterpret_cast<const std::string*>
 
 }
 
-extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM*, void*) {
+extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM* vm, void*) {
 #if !defined(__aarch64__)
     // offsets and hooks are for 64-bit ARM only; 32-bit devices just play without the additions
     return JNI_VERSION_1_6;
 #endif
+    gdps::g_vm = vm;
+    JNIEnv* env = nullptr;
+    if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) == JNI_OK) {
+        if (jclass net = env->FindClass("com/geode/launcher/gdps/GdpsNet")) {
+            gdps::g_net = static_cast<jclass>(env->NewGlobalRef(net));
+            gdps::g_get = env->GetStaticMethodID(net, "get", "(Ljava/lang/String;)Ljava/lang/String;");
+        }
+        if (env->ExceptionCheck()) env->ExceptionClear();
+    }
     const char* path = nullptr;
     dl_iterate_phdr(&gdps::findGame, &path);
     if (path) gdps::g_game = dlopen(path, RTLD_NOW | RTLD_NOLOAD);

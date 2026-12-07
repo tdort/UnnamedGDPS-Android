@@ -250,6 +250,14 @@ private fun Banners(model: GDPSViewModel) {
             }
         }
     }
+    model.ipBan?.let { ban ->
+        val reason = ban.reason.ifBlank { "no reason given" }
+        Banner(
+            icon = R.drawable.icon_cloud_alert, color = GDPSTheme.danger, bg = GDPSTheme.dangerBg,
+            text = "Your IP address is banned ($reason, ends ${ban.ends}). You can still download the game, but online features won't work.",
+            button = "Appeal"
+        ) { openUrl(context, ban.appealUrl.ifBlank { "https://unnamedgdps.cc.cd/appeal/" }) }
+    }
     if (model.offline) {
         Banner(
             icon = R.drawable.icon_cloud_alert, color = GDPSTheme.danger, bg = GDPSTheme.dangerBg,
@@ -272,7 +280,7 @@ private fun Banner(icon: Int, color: Color, bg: Color, text: String, button: Str
     ) {
         Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
         Text(
-            text, color = color, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 2,
+            text, color = color, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 4,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)

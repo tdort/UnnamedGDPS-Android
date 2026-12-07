@@ -46,6 +46,11 @@ class GDPSViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var errorMessage by mutableStateOf<String?>(null)
 
+    /** Set when this device's IP address is banned from the server (downloads still work). */
+    data class IpBan(val reason: String, val ends: String, val appealUrl: String)
+    var ipBan by mutableStateOf<IpBan?>(null)
+        private set
+
     private var job: Job? = null
     private var mandatoryUpdateStarted = false
 
@@ -78,6 +83,7 @@ class GDPSViewModel(application: Application) : AndroidViewModel(application) {
     fun refresh() {
         if (loading) return
         loading = true
+        checkBan()
         viewModelScope.launch {
             try {
                 val text = withContext(Dispatchers.IO) {
@@ -100,6 +106,26 @@ class GDPSViewModel(application: Application) : AndroidViewModel(application) {
                 offline = true
             } finally {
                 loading = false
+            }
+        }
+    }
+
+    private fun checkBan() {
+        viewModelScope.launch {
+            val text = withContext(Dispatchers.IO) {
+                runCatching {
+                    val request = Request.Builder().url(GDPSConfig.BAN_STATUS_URL).header("Cache-Control", "no-cache").build()
+                    GDPSInstaller.httpClient.newCall(request).executeAsync().use { if (it.isSuccessful) it.body.string() else null }
+                }.getOrNull()
+            } ?: return@launch
+            val values = text.lines().mapNotNull { line ->
+                val eq = line.indexOf('=')
+                if (eq > 0) line.substring(0, eq) to line.substring(eq + 1) else null
+            }.toMap()
+            ipBan = if (values["ban"] == "ip") {
+                IpBan(values["reason"].orEmpty(), values["ends"].orEmpty(), values["appeal"].orEmpty())
+            } else {
+                null
             }
         }
     }

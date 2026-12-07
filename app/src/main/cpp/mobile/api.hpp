@@ -32,6 +32,13 @@ bool hook(Fn f, F detour, F* original) {
 
 void log(const char* text);
 
+/** Fetches a web page into `out` (zero-terminated). Blocks: only call it from runInBackground. */
+bool httpGet(const char* url, char* out, size_t size);
+/** Runs `job(arg)` on a new thread. */
+void runInBackground(void (*job)(void*), void* arg);
+/** Closes the game right away (save first). */
+void quitGame();
+
 /** Makes the mod's pictures findable by the game (Android: they're in a folder of their own). */
 void prepareResources();
 
@@ -145,6 +152,8 @@ namespace cc {
 void setupCopy();
 void setupMenu();
 void setupDemons();
+/** The main menu appeared: check for bans and show the notice (ban.cpp). */
+void banOnMenu(void* menuLayer);
 /** Loads the Legendary/Mythic faces if they aren't yet (demons.cpp). */
 void loadDemonSheet();
 

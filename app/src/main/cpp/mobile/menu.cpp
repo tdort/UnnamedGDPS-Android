@@ -148,6 +148,7 @@ bool menuInit(void* self) {
             }
         }
     }
+    banOnMenu(self);
     return true;
 }
 

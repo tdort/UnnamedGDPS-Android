@@ -61,3 +61,8 @@ X(CCScale9Sprite_create, "_ZN7cocos2d9extension14CCScale9Sprite6createEPKcNS_6CC
 X(CCScale9Sprite_setOpacity, "_ZN7cocos2d9extension14CCScale9Sprite10setOpacityEh", 0x2b2eb4)
 X(CCFileUtils_sharedFileUtils, "_ZN7cocos2d11CCFileUtils15sharedFileUtilsEv", 0x2d2c1c)
 X(CCFileUtils_addSearchPath, "_ZN7cocos2d11CCFileUtils13addSearchPathEPKc", 0x1d0b2c)
+
+// ban notice
+X(GJAccountManager_sharedState, "_ZN16GJAccountManager11sharedStateEv", 0x444efc)
+X(CCNode_schedule, "_ZN7cocos2d6CCNode8scheduleEMNS_8CCObjectEFvfEf", 0x2d95f0)
+X(AppDelegate_trySaveGame, "_ZN11AppDelegate11trySaveGameEb", 0x3073b0)

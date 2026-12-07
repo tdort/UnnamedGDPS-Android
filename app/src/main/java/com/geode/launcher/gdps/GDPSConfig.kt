@@ -14,6 +14,8 @@ object GDPSConfig {
      * Android builds go in each game's "android" list, launcher updates in "androidLauncher".
      */
     const val MANIFEST_URL = "https://unnamedgdps.cc.cd/launcher/manifest.json"
+    /** Says whether this device's IP address is banned ("ban=ip", see incl/unnamed/banStatus.php on the server). */
+    const val BAN_STATUS_URL = "https://unnamedgdps.cc.cd/unnamedBanStatus.php"
 
     /** Optional links (null hides the button). */
     val DISCORD_URL: String? = null

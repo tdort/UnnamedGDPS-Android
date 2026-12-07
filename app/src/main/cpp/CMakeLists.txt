@@ -18,7 +18,7 @@ target_link_libraries(launcherfix PRIVATE log)
 
 # Unnamed GDPS additions to the game (loaded after Geometry Dash, see GeometryDashActivity).
 # mobile/ is shared with the iOS build and comes from the mod repo (tools/sync-android.sh there).
-add_library(unnamedgdps SHARED mobile/platform_android.cpp mobile/cocos.cpp mobile/copy.cpp mobile/menu.cpp mobile/demons.cpp)
+add_library(unnamedgdps SHARED mobile/platform_android.cpp mobile/cocos.cpp mobile/copy.cpp mobile/menu.cpp mobile/demons.cpp mobile/ban.cpp)
 target_include_directories(unnamedgdps PRIVATE mobile)
 target_compile_features(unnamedgdps PUBLIC cxx_std_20)
 target_link_libraries(unnamedgdps PRIVATE log dl)
