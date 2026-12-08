@@ -83,31 +83,69 @@ int relocate(uint32_t ins, uintptr_t pc, uint32_t* out, uint64_t* literal) {
     return 1;
 }
 
-bool hookAt(uint32_t* target, void* detour, void** original) {
-    // trampoline: 4 moved instructions, a jump back (4 words), then up to 4 literals
-    auto* tramp = static_cast<uint32_t*>(mmap(nullptr, 64, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0));
-    if (tramp == MAP_FAILED) return false;
-    auto* literals = reinterpret_cast<uint64_t*>(tramp + 8);
-    for (int i = 0; i < 4; i++) {
-        if (!relocate(target[i], reinterpret_cast<uintptr_t>(target + i), tramp + i, literals + i)) {
-            munmap(tramp, 64);
-            return false;
+// Hooks start with a single "b stub" into memory we map near the game library, so that a hooking
+// library loaded after us (Geode) can move that one instruction like any other. Far memory would need
+// a 16-byte jump with an address inside it, which other hookers can't relocate.
+constexpr intptr_t kBranchRange = 120 << 20; // b reaches +-128 MB
+constexpr size_t kPoolSize = 64 * 1024;
+uint8_t* g_pool = nullptr;
+size_t g_poolUsed = 0;
+
+bool near(const void* a, uintptr_t target, size_t size) {
+    intptr_t d = reinterpret_cast<intptr_t>(a) - static_cast<intptr_t>(target);
+    return d > -kBranchRange && d + static_cast<intptr_t>(size) < kBranchRange;
+}
+
+/** `size` bytes of writable memory within branch range of `target` (made executable by the caller). */
+uint8_t* allocNear(uintptr_t target, size_t size) {
+    size = (size + 15) & ~size_t(15);
+    if (g_pool && g_poolUsed + size <= kPoolSize && near(g_pool, target, kPoolSize)) {
+        uint8_t* p = g_pool + g_poolUsed;
+        g_poolUsed += size;
+        return p;
+    }
+    auto page = static_cast<uintptr_t>(getpagesize());
+    for (intptr_t d = 1 << 20; d < kBranchRange - static_cast<intptr_t>(kPoolSize); d += 1 << 20) {
+        for (int sign : {-1, 1}) {
+            auto hint = reinterpret_cast<void*>((target + sign * d) & ~(page - 1));
+            void* p = mmap(hint, kPoolSize, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+            if (p == MAP_FAILED) continue;
+            if (!near(p, target, kPoolSize)) { munmap(p, kPoolSize); continue; }
+            g_pool = static_cast<uint8_t*>(p);
+            g_poolUsed = size;
+            return g_pool;
         }
     }
-    writeJump(tramp + 4, target + 4);
-    __builtin___clear_cache(reinterpret_cast<char*>(tramp), reinterpret_cast<char*>(tramp + 16));
-    if (!protect(tramp, 64, PROT_READ | PROT_EXEC)) return false;
+    return nullptr;
+}
 
-    bool rwx = protect(target, 16, PROT_READ | PROT_WRITE | PROT_EXEC);
-    if (!rwx && !protect(target, 16, PROT_READ | PROT_WRITE)) return false;
-    writeJump(target, detour);
-    protect(target, 16, PROT_READ | PROT_EXEC);
-    __builtin___clear_cache(reinterpret_cast<char*>(target), reinterpret_cast<char*>(target + 4));
+bool hookAt(uint32_t* target, void* detour, void** original) {
+    auto addr = reinterpret_cast<uintptr_t>(target);
+    // stub: [jump to detour: 4 words] [first instruction, moved][nop][jump back: 4 words][literal]
+    auto* stub = reinterpret_cast<uint32_t*>(allocNear(addr, 48));
+    if (!stub) return false;
+    if (!protect(g_pool, kPoolSize, PROT_READ | PROT_WRITE)) return false;
+    writeJump(stub, detour);
+    uint32_t* tramp = stub + 4;
+    auto* literal = reinterpret_cast<uint64_t*>(stub + 10);
+    if (!relocate(target[0], addr, tramp, literal)) {
+        protect(g_pool, kPoolSize, PROT_READ | PROT_EXEC);
+        return false;
+    }
+    tramp[1] = 0xd503201f; // nop (keeps the jump's address 8-aligned)
+    writeJump(tramp + 2, target + 1);
+    __builtin___clear_cache(reinterpret_cast<char*>(stub), reinterpret_cast<char*>(stub + 12));
+    if (!protect(g_pool, kPoolSize, PROT_READ | PROT_EXEC)) return false;
+
+    bool rwx = protect(target, 4, PROT_READ | PROT_WRITE | PROT_EXEC);
+    if (!rwx && !protect(target, 4, PROT_READ | PROT_WRITE)) return false;
+    auto distance = reinterpret_cast<intptr_t>(stub) - static_cast<intptr_t>(addr);
+    target[0] = 0x14000000 | (static_cast<uint32_t>(distance / 4) & 0x3ffffff); // b stub
+    protect(target, 4, PROT_READ | PROT_EXEC);
+    __builtin___clear_cache(reinterpret_cast<char*>(target), reinterpret_cast<char*>(target + 1));
 
     *original = tramp;
     return true;
-}
-
 }
 
 void* address(Fn f) {
@@ -127,6 +165,20 @@ bool hookRaw(Fn f, void* detour, void** original) {
         return false;
     }
     return true;
+}
+
+namespace {
+int findGeode(dl_phdr_info* info, size_t, void* out) {
+    const char* name = info->dlpi_name;
+    if (name && (std::strstr(name, "Geode") || std::strstr(name, "geode"))) { *static_cast<bool*>(out) = true; return 1; }
+    return 0;
+}
+}
+
+bool geodeLoaded() {
+    bool found = false;
+    dl_iterate_phdr(&findGeode, &found);
+    return found;
 }
 
 void log(const char* text) { __android_log_print(ANDROID_LOG_INFO, "UnnamedGDPS", "%s", text); }

@@ -32,6 +32,9 @@ bool hook(Fn f, F detour, F* original) {
 
 void log(const char* text);
 
+/** Geode is loaded too: leave alone what it expects to find untouched (the main menu layout). */
+bool geodeLoaded();
+
 /** Fetches a web page into `out` (zero-terminated). Blocks: only call it from runInBackground. */
 bool httpGet(const char* url, char* out, size_t size);
 /** Runs `job(arg)` on a new thread. */

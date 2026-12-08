@@ -123,6 +123,12 @@ bool menuInit(void* self) {
     g_menuLayer = self;
     loadDemonSheet(); // the main menu comes back after every texture reload
 
+    // Geode (and its node IDs) expects GD's own menu layout; changing it crashes Geode. Credits stay on PC.
+    if (geodeLoaded()) {
+        banOnMenu(self);
+        return true;
+    }
+
     // 1) remove RobTop's logo and social buttons from the bottom left (they move into Credits)
     if (g_buttons.facebook) {
         if (void* socialMenu = cc::getParent(g_buttons.facebook)) cc::removeFromParent(socialMenu);
