@@ -148,6 +148,8 @@ bool hookAt(uint32_t* target, void* detour, void** original) {
     return true;
 }
 
+}
+
 void* address(Fn f) {
     int i = static_cast<int>(f);
     if (!g_looked[i]) {
