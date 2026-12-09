@@ -66,7 +66,7 @@ object GDPSGeode {
         }
     }
 
-    private fun downloadMod(game: GDPSGame, mod: GDPSGeodeMod, onStatus: (String) -> Unit, onProgress: (Float?) -> Unit) {
+    private suspend fun downloadMod(game: GDPSGame, mod: GDPSGeodeMod, onStatus: (String) -> Unit, onProgress: (Float?) -> Unit) {
         val download = File(GDPSStore.downloadsDir, "geode-mod-${GDPSStore.safeId(game.id)}.download")
         download.delete()
         try {
@@ -115,7 +115,7 @@ object GDPSGeode {
         }
     }
 
-    private fun downloadLoader(game: GDPSGame, release: GDPSGeodeRelease, onStatus: (String) -> Unit, onProgress: (Float?) -> Unit) {
+    private suspend fun downloadLoader(game: GDPSGame, release: GDPSGeodeRelease, onStatus: (String) -> Unit, onProgress: (Float?) -> Unit) {
         val file = release.forPlatform(platform)
             ?: throw GDPSInstaller.InstallException("Geode isn't available for this device.")
 
