@@ -55,14 +55,17 @@ VoidMember setupLevelInfo_original = nullptr;
 VoidMember updateLabelValues_original = nullptr;
 
 void loadCustomLevelCell(void* self) {
+    if (geodeActive()) return loadCustomLevelCell_original(self);
     DemonContext ctx(field<void*>(self, kLevelCellLevel));
     loadCustomLevelCell_original(self);
 }
 void setupLevelInfo(void* self) {
+    if (geodeActive()) return setupLevelInfo_original(self);
     DemonContext ctx(field<void*>(self, kLevelInfoLevel));
     setupLevelInfo_original(self);
 }
 void updateLabelValues(void* self) {
+    if (geodeActive()) return updateLabelValues_original(self);
     DemonContext ctx(field<void*>(self, kLevelInfoLevel));
     updateLabelValues_original(self);
 }
@@ -72,6 +75,7 @@ using GetDifficultyFrame = GStr (*)(int, int);
 GetDifficultyFrame getDifficultyFrame_original = nullptr;
 
 GStr getDifficultyFrame(int difficulty, int name) {
+    if (geodeActive()) return getDifficultyFrame_original(difficulty, name);
     if (difficulty == 6 && g_contextDemon == kLegendaryData) difficulty = kLegendaryFrame;
     else if (difficulty == 6 && g_contextDemon == kMythicData) difficulty = kMythicFrame;
 
@@ -161,6 +165,7 @@ int savedDemonFilter() {
 }
 
 bool demonFilterInit(void* self) {
+    if (geodeActive()) return demonFilterInit_original(self);
     if (!demonFilterInit_original(self)) return false;
     loadDemonSheet();
 
@@ -193,6 +198,7 @@ using WriteSpecialFilters = GStr (*)(void*, void*);
 WriteSpecialFilters writeSpecialFilters_original = nullptr;
 
 GStr writeSpecialFilters(void* self, void* search) {
+    if (geodeActive()) return writeSpecialFilters_original(self, search);
     int& filter = field<int>(search, kSearchDemonFilter);
     int original = filter;
     if (original != kLegendaryFrame && original != kMythicFrame) return writeSpecialFilters_original(self, search);
@@ -224,6 +230,7 @@ using RateDemonInit = bool (*)(void*, int);
 RateDemonInit rateDemonInit_original = nullptr;
 
 bool rateDemonInit(void* self, int levelID) {
+    if (geodeActive()) return rateDemonInit_original(self, levelID);
     if (!rateDemonInit_original(self, levelID)) return false;
     loadDemonSheet();
 
@@ -258,6 +265,7 @@ using FromString = void* (*)(GStr*);
 FromString fromString_original = nullptr;
 
 void* demonInfoFromString(GStr* str) {
+    if (geodeActive()) return fromString_original(str);
     int v[20];
     int n = 0;
     const char* p = strData(str);
@@ -279,6 +287,7 @@ using DemonInfoInit = bool (*)(void*, int, int, int, int, int, int, int, int, in
 DemonInfoInit demonInfoInit_original = nullptr;
 
 bool demonInfoInit(void* self, int a, int b, int c, int d, int e, int f, int g, int h, int i, int j, int weekly, int gauntlet) {
+    if (geodeActive()) return demonInfoInit_original(self, a, b, c, d, e, f, g, h, i, j, weekly, gauntlet);
     if (!demonInfoInit_original(self, a, b, c, d, e, f, g, h, i, j, weekly, gauntlet)) return false;
     if (!g_extraDemons.present) return true;
     loadDemonSheet();

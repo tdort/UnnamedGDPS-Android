@@ -171,8 +171,11 @@ bool hookRaw(Fn f, void* detour, void** original) {
 
 namespace {
 int findGeode(dl_phdr_info* info, size_t, void* out) {
+    // the file name only: the launcher's own paths contain "geode" (com.geode.launcher)
     const char* name = info->dlpi_name;
-    if (name && (std::strstr(name, "Geode") || std::strstr(name, "geode"))) { *static_cast<bool*>(out) = true; return 1; }
+    const char* base = name ? std::strrchr(name, '/') : nullptr;
+    base = base ? base + 1 : name;
+    if (base && std::strstr(base, "Geode")) { *static_cast<bool*>(out) = true; return 1; }
     return 0;
 }
 }

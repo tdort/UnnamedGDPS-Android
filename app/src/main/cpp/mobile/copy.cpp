@@ -105,6 +105,7 @@ using Init = bool (*)(void*, void*, void*);
 Init init_original = nullptr;
 
 bool init(void* self, void* level, void* shareLayer) {
+    if (geodeActive()) return init_original(self, level, shareLayer);
     if (!init_original(self, level, shareLayer)) return false;
     if (!level) return true;
 
@@ -182,6 +183,7 @@ Close onClose_original = nullptr;
 
 // the back button and the close button both end up here: save what was typed
 void onClose(void* self, void* sender) {
+    if (geodeActive()) return onClose_original(self, sender);
     if (g.level && g.mode == Copy::Password) save();
     g = {};
     onClose_original(self, sender);

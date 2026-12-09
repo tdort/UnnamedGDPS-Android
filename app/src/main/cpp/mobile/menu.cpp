@@ -31,6 +31,7 @@ using ButtonCreate = void* (*)(void*, void*, void*, MenuHandler);
 ButtonCreate buttonCreate_original = nullptr;
 
 void* buttonCreate(void* sprite, void* selected, void* target, MenuHandler callback) {
+    if (geodeActive()) return buttonCreate_original(sprite, selected, target, callback);
     void* item = buttonCreate_original(sprite, selected, target, callback);
     if (g_inMenuInit && item) {
         auto is = [&](Fn f) { return callback.fn == address(f); };
@@ -115,6 +116,7 @@ using MenuInit = bool (*)(void*);
 MenuInit menuInit_original = nullptr;
 
 bool menuInit(void* self) {
+    if (geodeActive()) return menuInit_original(self);
     g_buttons = {};
     g_inMenuInit = true;
     bool ok = menuInit_original(self);
@@ -122,12 +124,6 @@ bool menuInit(void* self) {
     if (!ok) return false;
     g_menuLayer = self;
     loadDemonSheet(); // the main menu comes back after every texture reload
-
-    // Geode (and its node IDs) expects GD's own menu layout; changing it crashes Geode. Credits stay on PC.
-    if (geodeLoaded()) {
-        banOnMenu(self);
-        return true;
-    }
 
     // 1) remove RobTop's logo and social buttons from the bottom left (they move into Credits)
     if (g_buttons.facebook) {

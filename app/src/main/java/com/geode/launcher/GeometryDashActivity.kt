@@ -185,7 +185,8 @@ class GeometryDashActivity : AppCompatActivity(), Cocos2dxHelper.Cocos2dxHelperL
         // Unnamed GDPS additions to the game itself (credits, Legendary/Mythic demons, copy settings), see cpp/mobile
         try {
             copyGdpsResources()
-            System.loadLibrary("unnamedgdps")
+            // with Geode on, our Geode mod does all of this instead
+            if (GDPSGeode.enabledLibrary() == null) System.loadLibrary("unnamedgdps")
         } catch (e: UnsatisfiedLinkError) {
             Log.e("GeodeLauncher", "Failed to load the Unnamed GDPS additions", e)
         }
@@ -245,6 +246,8 @@ class GeometryDashActivity : AppCompatActivity(), Cocos2dxHelper.Cocos2dxHelperL
         // Geode is optional per GD version (checkbox in the launcher) and downloaded from the server.
         val geode = GDPSGeode.enabledLibrary()
         if (geode != null) {
+            // our Geode mod does the server's additions; it's always installed and on
+            GDPSGeode.installMod(LaunchUtils.getBaseDirectory(this))
             try {
                 println("Loading Geode from ${geode.path}")
                 System.load(geode.path)

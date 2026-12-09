@@ -32,8 +32,18 @@ bool hook(Fn f, F detour, F* original) {
 
 void log(const char* text);
 
-/** Geode is loaded too: leave alone what it expects to find untouched (the main menu layout). */
+/** Geode is loaded too. */
 bool geodeLoaded();
+
+/**
+ * With Geode on, our Geode mod (geode-mod/) does everything and this mod stays out of the way:
+ * every replaced function just runs the original. (Checked once: Geode loads before the game runs.)
+ */
+inline bool geodeActive() {
+    static int state = -1;
+    if (state < 0) state = geodeLoaded() ? 1 : 0;
+    return state == 1;
+}
 
 /** Fetches a web page into `out` (zero-terminated). Blocks: only call it from runInBackground. */
 bool httpGet(const char* url, char* out, size_t size);

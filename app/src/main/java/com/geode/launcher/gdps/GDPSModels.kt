@@ -174,8 +174,10 @@ fun gdpsVersionIsNewer(a: String, than: String): Boolean {
  *     "version": "v6.1.0",
  *     "gd": "2.2091",
  *     "android64": { "url": "files/geode-v6.1.0-android64.zip", "sha256": "…" },
- *     "android32": { "url": "files/geode-v6.1.0-android32.zip", "sha256": "…" }
+ *     "android32": { "url": "files/geode-v6.1.0-android32.zip", "sha256": "…" },
+ *     "mod": { "version": "v1.0.0", "url": "files/unnamedgdps.core-v1.0.0.geode", "sha256": "…" }
  *   }
+ * "mod" is our own Geode mod (the server's additions); it's always installed and turned on with Geode.
  * Each url may be the .zip from Geode's releases or the .so itself.
  * Changing "version" makes every player re-download it (that's the auto update).
  */
@@ -185,6 +187,7 @@ data class GDPSGeodeRelease(
     val gd: String? = null,
     val android64: GDPSGeodeFile? = null,
     val android32: GDPSGeodeFile? = null,
+    val mod: GDPSGeodeMod? = null,
 ) {
     fun forPlatform(platform: String): GDPSGeodeFile? = when (platform) {
         "android64" -> android64
@@ -192,6 +195,14 @@ data class GDPSGeodeRelease(
         else -> null
     }
 }
+
+@Serializable
+data class GDPSGeodeMod(
+    val version: String,
+    val url: String,
+    val sha256: String? = null,
+    val size: Long? = null,
+)
 
 @Serializable
 data class GDPSGeodeFile(
